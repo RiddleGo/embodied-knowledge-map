@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>具身智能转型 · 知识地图（可打卡）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #070a0f;
+      --bg1: #0d1219;
+      --surface: rgba(18, 24, 36, 0.92);
+      --card: rgba(24, 32, 48, 0.95);
+      --elev: rgba(30, 40, 58, 0.55);
+      --border: rgba(110, 130, 170, 0.22);
+      --text: #eef2f8;
+      --muted: #8f9bb8;
+      --muted2: #6b7a9a;
+      --accent: #4da3ff;
+      --accent2: #a78bfa;
+      --accent-glow: rgba(77, 163, 255, 0.12);
+      --done-bg: rgba(45, 212, 191, 0.12);
+      --done-border: rgba(52, 211, 191, 0.42);
+      --done-accent: #34d399;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Outfit", "Noto Sans SC", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 15px;
+      background: var(--bg0);
+      background-image:
+        radial-gradient(ellipse 100% 70% at 50% -15%, rgba(77, 163, 255, 0.14), transparent 55%),
+        radial-gradient(ellipse 50% 45% at 100% 30%, rgba(167, 139, 250, 0.08), transparent 50%),
+        radial-gradient(ellipse 45% 40% at 0% 85%, rgba(52, 211, 191, 0.06), transparent 45%);
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, black, transparent);
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1.5rem 1.1rem 3.5rem;
+    }
+
+    header.hero {
+      text-align: center;
+      padding: 2rem 1rem 1.5rem;
+      margin-bottom: 1.35rem;
+    }
+    .hero-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--elev);
+      margin-bottom: 0.85rem;
+    }
+    header.hero h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 4.2vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(120deg, #fff 0%, #a5d8ff 40%, #c4b5fd 85%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    header.hero p {
+      margin: 0.65rem auto 0;
+      max-width: 38rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 0.85rem;
+      align-items: center;
+      padding: 1rem 1.15rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+    }
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      width: 100%;
+    }
+    .toolbar-row:last-child { justify-content: flex-end; }
+    .progress-wrap {
+      flex: 1 1 220px;
+      min-width: 200px;
+    }
+    .progress-wrap label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      font-weight: 500;
+    }
+    .progress-bar {
+      height: 9px;
+      border-radius: 999px;
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .progress-bar i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #2dd4bf);
+      box-shadow: 0 0 16px rgba(45, 212, 191, 0.35);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .stat {
+      font-size: 0.84rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .stat strong { color: var(--text); font-weight: 600; }
+    .btn {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-glow);
+    }
+    .btn.secondary { background: transparent; }
+    .btn.danger:hover { border-color: #f87171; color: #fca5a5; background: rgba(248, 113, 113, 0.08); }
+
+    .hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 1.15rem;
+      padding: 0.85rem 1rem;
+      background: var(--accent-glow);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(77, 163, 255, 0.28);
+      line-height: 1.6;
+    }
+    .hint strong { color: #b8d4ff; font-weight: 600; }
+
+    .phase {
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(10px);
+    }
+    .phase-head {
+      padding: 1rem 1.15rem;
+      background: linear-gradient(135deg, rgba(30, 40, 58, 0.9) 0%, rgba(22, 30, 44, 0.95) 100%);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.85rem;
+      user-select: none;
+      transition: background 0.2s;
+    }
+    .phase-head:hover { background: linear-gradient(135deg, rgba(36, 48, 72, 0.95) 0%, rgba(26, 34, 50, 0.98) 100%); }
+    .phase.collapsed .phase-head { border-bottom: none; }
+    .phase:not(.collapsed) .phase-head { border-bottom: 1px solid var(--border); }
+    .phase-title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+    }
+    .phase-num {
+      flex-shrink: 0;
+      width: 1.85rem;
+      height: 1.85rem;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-glow);
+      border: 1px solid rgba(77, 163, 255, 0.35);
+    }
+    .phase-head h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .phase-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+      line-height: 1.45;
+    }
+    .phase-toggle {
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      margin-top: 0.15rem;
+    }
+    .phase.collapsed .phase-toggle::after { content: "点击展开"; }
+    .phase:not(.collapsed) .phase-toggle::after { content: "收起"; }
+
+    .phase.collapsed .phase-body { display: none; }
+    .phase-body { padding: 1rem 1.1rem 1.15rem; }
+
+    .module {
+      margin-top: 1.35rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
+    }
+    .module:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .module h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #c5d0e8;
+    }
+    .module .sub {
+      font-size: 0.8rem;
+      color: var(--muted2);
+      margin: 0 0 0.75rem;
+      line-height: 1.5;
+    }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.85rem 0.95rem;
+      margin-bottom: 0.5rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(110, 130, 170, 0.14);
+      background: var(--elev);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .item:hover {
+      border-color: rgba(77, 163, 255, 0.35);
+      background: rgba(77, 163, 255, 0.06);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+    .item.done {
+      border-color: var(--done-border);
+      background: var(--done-bg);
+      box-shadow: 0 0 0 1px rgba(52, 211, 191, 0.12);
+    }
+    .item.done .dot {
+      background: var(--done-accent);
+      box-shadow: 0 0 0 3px rgba(52, 211, 191, 0.25);
+    }
+    .item.done .item-title { color: #a7f3d0; }
+    .item.done .item-guide { opacity: 0.72; }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--muted2);
+      margin-top: 0.45rem;
+      flex-shrink: 0;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .item-main { flex: 1; min-width: 0; }
+    .item-title {
+      font-size: 0.93rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.45rem;
+      line-height: 1.4;
+    }
+    .item-guide {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.58;
+    }
+    .item-guide p {
+      margin: 0 0 0.4rem;
+      padding-left: 0.05rem;
+    }
+    .item-guide p:last-child { margin-bottom: 0; }
+    .item-guide .tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-right: 0.35rem;
+      vertical-align: middle;
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 1.15rem 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted2);
+      font-size: 0.78rem;
+      margin-top: 2.25rem;
+      line-height: 1.6;
+    }
+    footer code {
+      font-size: 0.74rem;
+      background: var(--elev);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-badge">Embodied AI · 端侧小模型主线</div>
+      <h1>具身智能转型 · 知识地图</h1>
+      <p>整块知识卡片可点击打卡；进度自动保存在本机。换浏览器或电脑前请用「导出进度」备份 JSON。</p>
+    </header>
+
+    <div class="toolbar">
+      <div class="toolbar-row">
+        <div class="progress-wrap">
+          <label>总掌握进度</label>
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar">
+            <i id="barFill"></i>
+          </div>
+        </div>
+        <span class="stat" id="stat">已完成 <strong>0</strong> / <strong>0</strong></span>
+      </div>
+      <div class="toolbar-row">
+        <button type="button" class="btn secondary" id="btnExpandAll">全部展开阶段</button>
+        <button type="button" class="btn secondary" id="btnCollapseAll">全部收起</button>
+        <button type="button" class="btn" id="btnExport">导出进度</button>
+        <button type="button" class="btn" id="btnImport">导入进度</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+        <button type="button" class="btn danger" id="btnReset">清空打卡</button>
+      </div>
+    </div>
+
+    <p class="hint"><strong>怎么用：</strong>先点开某一阶段标题展开；按顺序学习，读懂卡片里的「目的 / 步骤 / 验收」再动手。已有 Python、YOLO、嵌入式基础可跳过阶段 0 对应卡片，但仍建议扫一眼验收标准是否已覆盖。</p>
+
+    <!-- 阶段 0 -->
+    <section class="phase collapsed" data-phase="0">
+      <div class="phase-head" role="button" tabindex="0" aria-expanded="false">
+        <div class="phase-title-row">
+          <span class="phase-num">0</span>
+          <div>
+            <h2>阶段 0 · AI 基础栈（零基础路径，约 20–24 周）</h2>
+            <div class="phase-meta">Python 数据 → 数学 → DL 理论 → PyTorch → TensorFlow → YOLO → RTMPOSE → 2 个综合项目</div>
+          </div>
+        </div>
+        <span class="phase-toggle"></span>
+      </div>
+      <div class="phase-body">
+        <div class="module">
+          <h3>模块 1 · Python AI 工具（3 周）</h3>
+          <p class="sub">NumPy / Pandas / Matplotlib / Seaborn / Jupyter —— 训练与部署前的数据流水线底座。</p>
+          <div class="item" data-id="p0-m1-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">NumPy：数组、矩阵运算、广播、索引切片</div><div class="item-guide"><p><span class="tag">目的</span>让向量/矩阵运算成为肌肉记忆，后续张量与机器人齐次变换都建立在这套思维上。</p><p><span class="tag">步骤</span>官方 Quickstart → 练习 reshape、广播与布尔掩码 → 对比 Python 循环与向量化速度。</p><p><span class="tag">验收</span>不看文档能写出 batch×channel 的均值/归一化；能解释广播维度对齐规则。</p></div></div></div>
+          <div class="item" data-id="p0-m1-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">Pandas：读取清洗、DataFrame/Series、聚合统计</div><div class="item-guide"><p><span class="tag">目的</span>掌握标注表、训练日志、评测 CSV 的处理方式，避免「只会训练不会看数据」。</p><p><span class="tag">步骤</span>read_csv、缺失值策略、groupby/agg、merge；用一份 Kaggle 小表做完整 EDA 笔记。</p><p><span class="tag">验收</span>能独立输出「每类样本量、分布、异常行」摘要，并写出可复用清洗脚本。</p></div></div></div>
+          <div class="item" data-id="p0-m1-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">Matplotlib / Seaborn：折线、散点、直方、热力图</div><div class="item-guide"><p><span class="tag">目的</span>把 loss/mAP/延迟曲线画清楚，方便调参与汇报。</p><p><span class="tag">步骤</span>subplots、双 y 轴、保存高清图；Seaborn 热力图画特征相关与混淆矩阵风格图。</p><p><span class="tag">验收</span>同一训练 run 能产出 loss/acc 组合图与一份「结论写在图注里」的简短报告。</p></div></div></div>
+          <div class="item" data-id="p0-m1-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：用 NumPy 模拟神经网络前向传播</div><div class="item-guide"><p><span class="tag">目的</span>把「一层一层矩阵乘+激活」从公式落到代码，消除黑盒感。</p><p><span class="tag">步骤</span>定义 X、W、b；实现 ReLU/Sigmoid；手写 2–3 层 MLP 前向；与 PyTorch 同一输入对比输出形状。</p><p><span class="tag">验收</span>能口头说明每层张量形状变化；数值与框架前向在合理误差内一致。</p></div></div></div>
+          <div class="item" data-id="p0-m1-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：清洗公开 CSV（缺失值、异常值、统计）</div><div class="item-guide"><p><span class="tag">目的</span>走完「原始表 → 可建模表」全流程，贴近真实项目脏数据。</p><p><span class="tag">步骤</span>选泰坦尼克或类似数据集；处理缺失（填充/删除）、分类型编码、异常值截断或标记。</p><p><span class="tag">验收</span>留下 notebook：每一步改动有简短理由；最终表可直接喂给简单 sklearn 模型。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>模块 2 · 深度学习数学（5 周）</h3>
+          <p class="sub">只学 DL 与机器人里最常用的数学，够用即可，不必啃完整工科数学系。</p>
+          <div class="item" data-id="p0-m2-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">线性代数：向量/矩阵/张量、逆与特征值、齐次变换入门</div><div class="item-guide"><p><span class="tag">目的</span>能读论文与代码里的维度与坐标变换，为机器人学打钉。</p><p><span class="tag">步骤</span>3Blue1Brown 线性代数本质（选看）+ 手算 2×2/3×3；理解齐次坐标与 4×4 变换矩阵含义。</p><p><span class="tag">验收</span>能解释「为什么平移要升到四维」；能手推简单旋转和平移的合成矩阵。</p></div></div></div>
+          <div class="item" data-id="p0-m2-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">微积分：偏导、链式法则、梯度下降</div><div class="item-guide"><p><span class="tag">目的</span>理解 loss 为何下降、反向传播在算什么。</p><p><span class="tag">步骤</span>多元函数梯度；手写 2 个变量的链式法则；对比 SGD 与学习率对收敛的影响。</p><p><span class="tag">验收</span>能对一个简单网络层写出 ∂L/∂W 的依赖关系（不必冗长展开）。</p></div></div></div>
+          <div class="item" data-id="p0-m2-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">概率：分布、期望方差、MLE、交叉熵</div><div class="item-guide"><p><span class="tag">目的</span>理解分类损失与「模型在拟合什么分布」。</p><p><span class="tag">步骤</span>二分类交叉熵与极大似然的联系；正态噪声与 MSE 的直觉。</p><p><span class="tag">验收</span>能向同事口头解释：softmax + CE 在训练时惩罚什么。</p></div></div></div>
+          <div class="item" data-id="p0-m2-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：NumPy 梯度下降解线性回归</div><div class="item-guide"><p><span class="tag">目的</span>把梯度下降从公式变代码，建立调学习率的直觉。</p><p><span class="tag">步骤</span>合成数据 y=wx+b+噪声；循环更新 w、b；记录 loss 曲线。</p><p><span class="tag">验收</span>估计参数接近真值；能展示不同学习率下收敛或发散。</p></div></div></div>
+          <div class="item" data-id="p0-m2-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：单隐层 BP 推导 + NumPy 实现</div><div class="item-guide"><p><span class="tag">目的</span>真正理解一次反向传播，后面用 PyTorch 才不迷糊。</p><p><span class="tag">步骤</span>纸上推导；代码实现 forward/backward；与 autograd 数值梯度抽查对齐。</p><p><span class="tag">验收</span>能指出 δ 在每一层如何回传；代码可训练到 XOR 或小数据集可分。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>模块 3 · 深度学习基础（4 周）</h3>
+          <p class="sub">建立「训练闭环」概念：数据 → 模型 → 损失 → 优化 → 泛化。</p>
+          <div class="item" data-id="p0-m3-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">MLP、激活、损失函数、SGD / Adam</div><div class="item-guide"><p><span class="tag">目的</span>掌握最简网络与优化器选择的基本功。</p><p><span class="tag">步骤</span>吴恩达/动手学深度学习对应章节；对比 SGD vs Adam 在同样代码下的收敛速度。</p><p><span class="tag">验收</span>能说明何时用 CE、何时用 MSE；能调 batch size 与学习率做一小格对比实验。</p></div></div></div>
+          <div class="item" data-id="p0-m3-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">前向/反向传播、过拟合、正则与数据增强</div><div class="item-guide"><p><span class="tag">目的</span>会诊断过拟合，并知道 Dropout、权重衰减、增强各解决什么问题。</p><p><span class="tag">步骤</span>人为缩小训练集看验证集变差；加 Dropout/L2；图像简单增强（翻转、裁剪）。</p><p><span class="tag">验收</span>能画出 train/val 曲线并写两句诊断；增强前后 mAP 或 acc 有对比记录。</p></div></div></div>
+          <div class="item" data-id="p0-m3-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">CNN：卷积/池化/全连接；经典骨干到 ResNet</div><div class="item-guide"><p><span class="tag">目的</span>看懂 YOLO/姿态网络里「骨干+ Neck+Head」在说什么。</p><p><span class="tag">步骤</span>可视化 feature map 尺寸；读 ResNet 残差块示意图；用 torchsummary 或打印 shape。</p><p><span class="tag">验收</span>给定输入分辨率，能推算若干层后的 feature 大小（允许草算）。</p></div></div></div>
+          <div class="item" data-id="p0-m3-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：MNIST 上 MLP 准确率 ≥ 97%</div><div class="item-guide"><p><span class="tag">目的</span>跑通完整训练脚本：数据加载、循环、保存最佳 ckpt。</p><p><span class="tag">步骤</span>纯 PyTorch 实现（少抄模板）；记录随机种子与超参。</p><p><span class="tag">验收</span>测试集 ≥97%；仓库里能复现一次训练到相近结果。</p></div></div></div>
+          <div class="item" data-id="p0-m3-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：简单 CNN；CIFAR-10 + ResNet18 微调</div><div class="item-guide"><p><span class="tag">目的</span>体验「小数据 + 预训练骨干」的主流工作方式。</p><p><span class="tag">步骤</span>先训浅 CNN 做 baseline；再换 torchvision ResNet18 微调顶层与全连接。</p><p><span class="tag">验收</span>微调明显优于从头训；保存推理脚本与一张混淆矩阵或错误样例图。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>模块 4 · PyTorch 实战（4 周）</h3>
+          <p class="sub">工业界最常用栈；目标是自己能搭「可维护的训练工程」而不是单次 notebook。</p>
+          <div class="item" data-id="p0-m4-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">Tensor、Autograd、Dataset、DataLoader、Module、Optimizer</div><div class="item-guide"><p><span class="tag">目的</span>熟悉 PyTorch 六大件，能独立拼训练脚本。</p><p><span class="tag">步骤</span>官方 60 分钟入门 → 自己写 nn.Module 子类 → 自定义 collate_fn（可选）。</p><p><span class="tag">验收</span>能在断点里查看 .grad 是否为 None/有值；解释 detach、requires_grad 使用场景。</p></div></div></div>
+          <div class="item" data-id="p0-m4-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">完整训练循环：验证、保存加载、transforms 增强</div><div class="item-guide"><p><span class="tag">目的</span>形成标准模板：train/eval 切换、早停思想、checkpoint 策略。</p><p><span class="tag">步骤</span>每 epoch 记录 train/val；保存 best；resume 训练练一次。</p><p><span class="tag">验收</span>同一代码换数据集只改 Dataset 与类别数即可跑通。</p></div></div></div>
+          <div class="item" data-id="p0-m4-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">迁移学习：冻结骨干、分层解冻、差分学习率</div><div class="item-guide"><p><span class="tag">目的</span>为后续 YOLO/RTM 微调打基础。</p><p><span class="tag">步骤</span>冻结 backbone 只训 head；逐步解冻高层；可选 layer-wise lr。</p><p><span class="tag">验收</span>能说明「为何先训 head」；实验记录冻结 vs 全量微调差异。</p></div></div></div>
+          <div class="item" data-id="p0-m4-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：自定义小数据集 + ResNet18 分类</div><div class="item-guide"><p><span class="tag">目的</span>走完「自己的图 → 文件夹结构 → 训练 → 推理」闭环。</p><p><span class="tag">步骤</span>100+ 张两类图即可；划分 val；记录类不均衡若存在如何处理。</p><p><span class="tag">验收</span>val 准确率合理（视难度）；README 写清数据格式与一键训练命令。</p></div></div></div>
+          <div class="item" data-id="p0-m4-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：导出 ONNX + ONNX Runtime 推理与测速</div><div class="item-guide"><p><span class="tag">目的</span>衔接部署岗常见问法：模型怎么给 C++/嵌入式用。</p><p><span class="tag">步骤</span>torch.onnx.export；ORT Python 推理；计时 batch=1 延迟。</p><p><span class="tag">验收</span>ORT 输出与 PyTorch 对齐；文档写明 opset 与输入尺寸。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>模块 5 · TensorFlow 入门（2 周）</h3>
+          <p class="sub">部分机器人/边缘栈仍会遇到 Keras/TF，做到能读能改即可。</p>
+          <div class="item" data-id="p0-m5-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">Tensor、Eager、Keras Sequential / Functional</div><div class="item-guide"><p><span class="tag">目的</span>消除「看到 TF 代码完全懵」的风险。</p><p><span class="tag">步骤</span>官方 Keras 入门；写一个 CNN；保存 SavedModel（了解即可）。</p><p><span class="tag">验收</span>能指出 TF 与 PyTorch 在「定义模型、训练循环」上的主要写法差异。</p></div></div></div>
+          <div class="item" data-id="p0-m5-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">MNIST CNN；与 PyTorch 对比总结</div><div class="item-guide"><p><span class="tag">目的</span>用同一任务横向对比，加深框架无关的「训练本质」理解。</p><p><span class="tag">步骤</span>尽量对齐网络容量与 epoch；对比训练时长与最终 acc。</p><p><span class="tag">验收</span>一页笔记：何时选 TF/Keras、迁移到团队代码时你要改哪里。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>模块 6 · YOLOv8（4 周）</h3>
+          <p class="sub">具身感知里目标检测是标配；Ultralytics 生态最适合快速出活。</p>
+          <div class="item" data-id="p0-m6-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">BBox、IoU、NMS、mAP；单阶段检测脉络</div><div class="item-guide"><p><span class="tag">目的</span>能读验证指标、调参时有方向，而不是只看 loss。</p><p><span class="tag">步骤</span>手算两个框 IoU；理解 NMS 为何需要；COCO mAP 概念视频/短文。</p><p><span class="tag">验收</span>能解释 precision-recall 与 mAP@0.5 的直觉；知道小目标难在哪。</p></div></div></div>
+          <div class="item" data-id="p0-m6-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">YOLOv8：环境、VOC/COCO 格式、训练 / 验证 / 推理</div><div class="item-guide"><p><span class="tag">目的</span>跑通官方 pipeline，建立「数据 yaml → train → val → predict」肌肉记忆。</p><p><span class="tag">步骤</span>跟官方 detect tutorial；换公开子集；熟悉 results 对象与导出。</p><p><span class="tag">验收</span>能独立解释 data.yaml 每个字段；train 日志里关键指标能指认。</p></div></div></div>
+          <div class="item" data-id="p0-m6-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">自标数据、微调、超参与实时推理</div><div class="item-guide"><p><span class="tag">目的</span>模拟企业里「业务物体」检测落地。</p><p><span class="tag">步骤</span>LabelImg/Label Studio 标 100–200 张；train 多组 lr/epoch；摄像头 predict。</p><p><span class="tag">验收</span>自定义集 mAP 达文档目标或你能解释未达标原因与下一步；保存短视频 demo。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>模块 7 · RTMPOSE（2 周）</h3>
+          <p class="sub">人体/操作者姿态是协作机器人与人机交互的常见输入。</p>
+          <div class="item" data-id="p0-m7-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">关键点、PCK；预训练推理与 OpenCV 骨架绘制</div><div class="item-guide"><p><span class="tag">目的</span>把 MMPose/RTMPOSE 跑起来并理解输出张量含义。</p><p><span class="tag">步骤</span>装 mmcv/mmpose 按文档；跑 demo 图与视频；用 OpenCV 画骨架与置信度过滤。</p><p><span class="tag">验收</span>实时摄像头稳定 20FPS+（视机器而定）或说明瓶颈在解码/分辨率何处。</p></div></div></div>
+          <div class="item" data-id="p0-m7-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">输出格式与坐标系；可选自定义微调</div><div class="item-guide"><p><span class="tag">目的</span>为后续「姿态 → 机器人坐标」留接口思维。</p><p><span class="tag">步骤</span>打印 keypoints shape、score；尝试简单规则分类站/坐（几何阈值即可）。</p><p><span class="tag">验收</span>能说明像素坐标到相机坐标还需什么（内参、深度）；微调若做则记录数据量与提升。</p></div></div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="module">
+          <h3>阶段 0 综合项目（闸门）</h3>
+          <p class="sub">未过闸门不建议进入具身核心：证明你能独立交付「可演示的模型工程」。</p>
+          <div class="item" data-id="p0-prj-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">项目 1：YOLOv8 自定义检测全链路</div><div class="item-guide"><p><span class="tag">目的</span>简历与面试可讲的第一个完整视觉项目。</p><p><span class="tag">步骤</span>选题（桌面物品/工具）→ 标注 → 训练调参 → 图/视频/摄像头推理 → ONNX → README + 短视频。</p><p><span class="tag">验收</span>他人按 README 可复现训练与推理；文档含指标、失败样例与改进计划。</p></div></div></div>
+          <div class="item" data-id="p0-prj-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">项目 2：RTMPOSE 实时姿态 + 简单姿态分类</div><div class="item-guide"><p><span class="tag">目的</span>证明你能处理时序视频流与后处理逻辑。</p><p><span class="tag">步骤</span>摄像头实时骨架 → 规则或浅层分类器区分 2–3 类姿态 → 录屏演示。</p><p><span class="tag">验收</span>说明延迟来源；若光照差有降级策略（如提高阈值、ROI）。</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 阶段 1 -->
+    <section class="phase collapsed" data-phase="1">
+      <div class="phase-head" role="button" tabindex="0" aria-expanded="false">
+        <div class="phase-title-row">
+          <span class="phase-num">1</span>
+          <div>
+            <h2>阶段 1 · 具身打底（约 4 周）</h2>
+            <div class="phase-meta">行业认知 → 机器人学 → ROS2（与后续感知、规划、控制的唯一胶水层）</div>
+          </div>
+        </div>
+        <span class="phase-toggle"></span>
+      </div>
+      <div class="phase-body">
+        <div class="module">
+          <h3>行业与技术体系（约 3 天）</h3>
+          <p class="sub">先建立「地图」，再学工具，避免迷失在仿真/算法细节里。</p>
+          <div class="item" data-id="p1-m1-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">具身智能定义与「大脑-小脑-肢体」分层</div><div class="item-guide"><p><span class="tag">目的</span>能说清：感知/规划/控制各在哪一层，你的目标岗位落在哪几块。</p><p><span class="tag">步骤</span>读 1–2 篇综述或白皮书；画一张自己的三层架构草图并标注数据流。</p><p><span class="tag">验收</span>用 2 分钟口述：大模型通常管哪类事、端侧小模型管哪类事。</p></div></div></div>
+          <div class="item" data-id="p1-m1-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">行业痛点：泛化 vs 实时、仿真-真机鸿沟、量产</div><div class="item-guide"><p><span class="tag">目的</span>理解企业为什么招「软硬一体」而不是纯论文向。</p><p><span class="tag">步骤</span>各找 1 个案例：Sim2Real 失败原因、延迟超标、产线良率/合规问题。</p><p><span class="tag">验收</span>能联系自己的芯片/嵌入式背景，写出 3 条你能贡献的差异点。</p></div></div></div>
+          <div class="item" data-id="p1-m1-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">主流玩家与技术路线概览</div><div class="item-guide"><p><span class="tag">目的</span>面试时能对话「行业在做什么」，不是只懂自己小项目。</p><p><span class="tag">步骤</span>特斯拉 Optimus、宇树、智元、优必选等：各记 1 句定位 + 1 个技术关键词。</p><p><span class="tag">验收</span>做一页表格：公司 / 产品形态 / 感知方案倾向 / 是否强调端侧算力。</p></div></div></div>
+          <div class="item" data-id="p1-m1-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">产出：《产业链与个人匹配分析报告》</div><div class="item-guide"><p><span class="tag">目的</span>把「我想转行」变成可执行的定位陈述（城市、岗位关键词、短板清单）。</p><p><span class="tag">步骤</span>结构建议：产业链上下游 → 岗位分类 → 你已有能力映射 → 6 个月补什么 → 目标公司类型。</p><p><span class="tag">验收</span>文档可给 mentor/朋友读，对方能复述你的主线是否一致。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>机器人学（约 11 天）</h3>
+          <p class="sub">Craig《机器人学导论》+ Corke Toolbox / 古月居：公式与代码对照学。</p>
+          <div class="item" data-id="p1-m2-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">齐次变换、旋转矩阵、欧拉角、四元数</div><div class="item-guide"><p><span class="tag">目的</span>能读懂 TF、相机外参、机械臂 DH 参数在描述什么。</p><p><span class="tag">步骤</span>固定顺序欧拉角万向锁问题；四元数插值直觉；手写 2D 旋转和平移合成。</p><p><span class="tag">验收</span>给定「相机相对法兰」外参，能说明如何变到 base（链路能说清）。</p></div></div></div>
+          <div class="item" data-id="p1-m2-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">6 轴臂正运动学、逆运动学</div><div class="item-guide"><p><span class="tag">目的</span>把「关节角」与「末端位姿」互转，对接 MoveIt 与手眼。</p><p><span class="tag">步骤</span>DH 建模；正解矩阵；数值/解析 IK 各体验一种；奇异位形概念。</p><p><span class="tag">验收</span>对标准 6 轴模型，正解与仿真或工具箱结果一致；IK 有解时能收敛到目标。</p></div></div></div>
+          <div class="item" data-id="p1-m2-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">微分运动学与雅可比矩阵</div><div class="item-guide"><p><span class="tag">目的</span>理解笛卡尔速度/力与关节速度关系，为力控、奇异分析打基础。</p><p><span class="tag">步骤</span>推导或调用库算 J；观察接近奇异时关节速度爆炸现象。</p><p><span class="tag">验收</span>能解释「为什么规划要避奇异」；会看 manipulability 一类指标的直觉。</p></div></div></div>
+          <div class="item" data-id="p1-m2-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">动力学入门（拉格朗日，够用即可）</div><div class="item-guide"><p><span class="tag">目的</span>知道 M、C、g 项物理含义，别被高级控制论文吓到。</p><p><span class="tag">步骤</span>2 连杆平面臂推导或跟书例题；对照仿真里「重力补偿」开关效果。</p><p><span class="tag">验收</span>能说出何时可忽略动力学、何时必须上模型补偿或 RL。</p></div></div></div>
+          <div class="item" data-id="p1-m2-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">路径规划与轨迹生成（关节 / 笛卡尔）</div><div class="item-guide"><p><span class="tag">目的</span>区分「几何路径」与「时间参数化轨迹」，对接后续 MoveIt。</p><p><span class="tag">步骤</span>关节空间插值 vs 直线笛卡尔；梯形速度曲线；简单避障概念。</p><p><span class="tag">验收</span>能画示意图说明：为什么笛卡尔直线在关节空间可能非线性扭曲。</p></div></div></div>
+          <div class="item" data-id="p1-m2-6" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：Python 6 轴臂正逆解 + 简单轨迹</div><div class="item-guide"><p><span class="tag">目的</span>证明数学落地为代码，而非停留在作业。</p><p><span class="tag">步骤</span>用 Toolbox 或自写；输出末端轨迹点序列；可视化关节曲线。</p><p><span class="tag">验收</span>提交脚本 + 图；能向他人解释输入输出与单位（弧度/度、米/mm）。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>ROS2（约 14 天）</h3>
+          <p class="sub">Humble 与 Ubuntu 22.04 为当前主流组合；文档以官方为准。</p>
+          <div class="item" data-id="p1-m3-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">环境：Ubuntu 22.04 + Humble；与 ROS1 差异</div><div class="item-guide"><p><span class="tag">目的</span>装出可复现开发机，理解 DDS、QoS 为何重要。</p><p><span class="tag">步骤</span>跟官方安装；跑 talker/listener；读 ROS1 vs 2 迁移要点一页表。</p><p><span class="tag">验收</span>新开终端 source 后节点互通；能解释为何多机/不稳定网络要调 QoS。</p></div></div></div>
+          <div class="item" data-id="p1-m3-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">核心概念：节点、话题、服务、动作、参数、包与工作空间</div><div class="item-guide"><p><span class="tag">目的</span>能设计「哪个模块用什么通信模型」。</p><p><span class="tag">步骤</span>画系统框图：相机节点→检测节点→规划节点 用 topic 还是 service。</p><p><span class="tag">验收</span>能口述：何时用 action（长时间任务）、何时用 service（短请求）。</p></div></div></div>
+          <div class="item" data-id="p1-m3-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">C++ / Python 节点：发布订阅与服务端客户端</div><div class="item-guide"><p><span class="tag">目的</span>具备改机器人仓库代码的基本功。</p><p><span class="tag">步骤</span>各写一对 pub/sub；写一个简单 service；用 launch 一起拉起。</p><p><span class="tag">验收</span>代码有 CMake/package.xml 或 setup 配置；别人 colcon build 能通过。</p></div></div></div>
+          <div class="item" data-id="p1-m3-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">RViz2、Gazebo、rosbag2、TF2</div><div class="item-guide"><p><span class="tag">目的</span>会调试「看不到图/坐标系错乱」等日常坑。</p><p><span class="tag">步骤</span>在 RViz 里加 TF、Marker；录包回放；static_transform_publisher 练习。</p><p><span class="tag">验收</span>能排查一类典型问题：例如 base_link 与 camera_link 树断裂。</p></div></div></div>
+          <div class="item" data-id="p1-m3-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">MoveIt2 运动规划与 Navigation2 概念</div><div class="item-guide"><p><span class="tag">目的</span>臂+底盘岗位常问：你是否碰过规划栈。</p><p><span class="tag">步骤</span>跟 MoveIt2 Getting Started；理解 OMPL 规划组、碰撞模型；Nav2 读一遍架构图即可。</p><p><span class="tag">验收</span>能在仿真里规划到目标姿态并执行；能指出碰撞网格来自哪份 URDF。</p></div></div></div>
+          <div class="item" data-id="p1-m3-6" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：MoveIt2 仿真机械臂抓取路径规划与控制</div><div class="item-guide"><p><span class="tag">目的</span>打通「目标位姿→规划→执行」，为后续视觉抓取留接口。</p><p><span class="tag">步骤</span>选官方 demo 机械臂；设置 pick pose；必要时加简单预抓取姿态。</p><p><span class="tag">验收</span>录屏连续成功多次；README 记录版本号与已知限制。</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 阶段 2 -->
+    <section class="phase collapsed" data-phase="2">
+      <div class="phase-head" role="button" tabindex="0" aria-expanded="false">
+        <div class="phase-title-row">
+          <span class="phase-num">2</span>
+          <div>
+            <h2>阶段 2 · 小模型主赛道（约 12 周）</h2>
+            <div class="phase-meta">具身感知 → 控制闭环 → 轻量化部署 → 芯片协同与安全（你的核心壁垒区）</div>
+          </div>
+        </div>
+        <span class="phase-toggle"></span>
+      </div>
+      <div class="phase-body">
+        <div class="module">
+          <h3>具身视觉感知进阶（约 21 天）</h3>
+          <p class="sub">从「能检测」升级到「机器人能用的几何与鲁棒输出」：位姿、点云、融合。</p>
+          <div class="item" data-id="p2-m1-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">具身感知的指标：实时、端侧、抗扰、3D、多模态</div><div class="item-guide"><p><span class="tag">目的</span>把 office 级 demo 与产线/机器人指标区分开。</p><p><span class="tag">步骤</span>列一张表：延迟/FPS、光照、遮挡、动态物体、安全相关误检代价。</p><p><span class="tag">验收</span>能针对一个场景写出「可量化」的 KPI，而不是只说「效果好」。</p></div></div></div>
+          <div class="item" data-id="p2-m1-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">YOLO / RTMPOSE：遮挡、动态场景、低算力优化</div><div class="item-guide"><p><span class="tag">目的</span>会改输入分辨率、NMS、后处理与轻量骨干，而不是只会默认 train。</p><p><span class="tag">步骤</span>做小消融：imgsz、增强、蒸馏小模型；记录 mAP 与 FPS 权衡曲线。</p><p><span class="tag">验收</span>在目标板卡上给出「满足 FPS 的精度」与瓶颈分析（CPU/NPU/内存带宽）。</p></div></div></div>
+          <div class="item" data-id="p2-m1-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">深度相机、点云与 6D 位姿（抓取核心）</div><div class="item-guide"><p><span class="tag">目的</span>输出机械臂可用的抓取帧，而不是仅 2D 框。</p><p><span class="tag">步骤</span>Open3D 基础；手眼标定概念；6D 数据集格式；简单抓取姿态生成（垂直/预抓取）。</p><p><span class="tag">验收</span>能把「检测框 + 深度」变成相机系下 pose，并交给 MoveIt 测试可达性。</p></div></div></div>
+          <div class="item" data-id="p2-m1-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">视觉 + IMU + 力；卡尔曼滤波入门</div><div class="item-guide"><p><span class="tag">目的</span>理解多传感器融合能抑制哪类噪声，为协作安全与稳定跟踪服务。</p><p><span class="tag">步骤</span>线性 KF 一维例子 → 扩展到 pose 平滑直觉；读一节 ROS robot_localization 文档。</p><p><span class="tag">验收</span>能举例：纯视觉抖动时为何需要 IMU/编码器；力传感在接触任务中的作用。</p></div></div></div>
+          <div class="item" data-id="p2-m1-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">具身数据集自动化构建与版本管理</div><div class="item-guide"><p><span class="tag">目的</span>仿真/真机数据可复现，而不是散落在文件夹里。</p><p><span class="tag">步骤</span>脚本化标注、增广、划分 train/val；记录相机内参与标定时间；DVC 或简单 manifest。</p><p><span class="tag">验收</span>他人能根据 README 重建同一训练子集；你能说清数据偏差来自仿真还是真机。</p></div></div></div>
+          <div class="item" data-id="p2-m1-6" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：嵌入式 30FPS+ 姿态 + 6D 对接规划</div><div class="item-guide"><p><span class="tag">目的</span>证明感知输出已进入「控制闭环」而非离线跑分。</p><p><span class="tag">步骤</span>选 ARM+NPU 或 Jetson；TensorRT/NCNN 等择一；ROS topic 输出 pose。</p><p><span class="tag">验收</span>录屏显示 FPS 计数；规划节点能订阅 pose 并完成一次接近-抓取序列（仿真亦可）。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>控制与闭环（约 21 天）</h3>
+          <p class="sub">先经典控制再轻量学习：企业落地 BC/模仿往往比纯 RL 更常见。</p>
+          <div class="item" data-id="p2-m2-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">PID、前馈与阻抗控制基础</div><div class="item-guide"><p><span class="tag">目的</span>能调关节伺服与简单力控，理解接触任务与刚性碰撞问题。</p><p><span class="tag">步骤</span>仿真里调 PID 震荡与超调；阻抗/导纳直觉；看一条力控抓取论文引言。</p><p><span class="tag">验收</span>能解释为什么仅位置控制难以完成「柔性贴合」抓取。</p></div></div></div>
+          <div class="item" data-id="p2-m2-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">行为克隆 / 模仿学习与轻量 PPO</div><div class="item-guide"><p><span class="tag">目的</span>掌握「数据→策略网络→部署」最小闭环，并能与仿真环境对接。</p><p><span class="tag">步骤</span>录 expert 轨迹或用键盘示教；BC 训练；可选 Isaac Gym/Mujoco 小规模 PPO。</p><p><span class="tag">验收</span>仿真中抓取成功率可重复测量；策略推理时间满足步长要求。</p></div></div></div>
+          <div class="item" data-id="p2-m2-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">感知 → 位姿 → 规划 → 控制 → 执行全链路</div><div class="item-guide"><p><span class="tag">目的</span>建立系统思维：任何一环延迟或坐标系错误都会表现为「抓空」。</p><p><span class="tag">步骤</span>画时序图；每步打 log 时间戳；统一坐标系与单位检查清单。</p><p><span class="tag">验收</span>能指着日志解释一次失败是感知、规划还是控制问题。</p></div></div></div>
+          <div class="item" data-id="p2-m2-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">机械臂 vs 移动底盘控制的差异</div><div class="item-guide"><p><span class="tag">目的</span>复合机器人岗位常考：你是否理解非完整约束与 whole-body。</p><p><span class="tag">步骤</span>对比差分底盘运动学；臂+底盘协同的简单分解策略（先到位再伸臂）。</p><p><span class="tag">验收</span>能口述一种常见协作策略及其缺点（效率/奇异）。</p></div></div></div>
+          <div class="item" data-id="p2-m2-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：仿真 BC 稳定抓取 + 端侧实时策略推理</div><div class="item-guide"><p><span class="tag">目的</span>把策略网络也当作「要部署的模型」，与视觉模型同等重视。</p><p><span class="tag">步骤</span>导出 ONNX/TorchScript；测单步推理；与 ROS2 控制环频率对齐。</p><p><span class="tag">验收</span>端到端频率达标或明确瓶颈；失败时有重试/保护停策略。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>轻量化与端侧部署（约 21 天）</h3>
+          <p class="sub">与简历中「海思 + 端侧 YOLO/姿态」强绑定：用数据讲清优化故事。</p>
+          <div class="item" data-id="p2-m3-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">端侧约束：算力、内存、功耗、延迟与业务 SLA</div><div class="item-guide"><p><span class="tag">目的</span>会和产品/系统同事对齐指标，而不是只报 FPS。</p><p><span class="tag">步骤</span>列功耗墙、热设计、峰值 vs 持续算力；定义 P99 延迟。</p><p><span class="tag">验收</span>写一页「指标定义」：含输入分辨率、batch、预热、线程亲和。</p></div></div></div>
+          <div class="item" data-id="p2-m3-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">剪枝、INT8/INT4、QAT、知识蒸馏</div><div class="item-guide"><p><span class="tag">目的</span>按场景选压缩手段：检测与姿态对量化敏感度不同。</p><p><span class="tag">步骤</span>PTQ vs QAT 对比实验；蒸馏小 student；记录 mAP/PCK 掉点。</p><p><span class="tag">验收</span>一张表：方法 / 模型大小 / 延迟 / 精度，结论有取舍说明。</p></div></div></div>
+          <div class="item" data-id="p2-m3-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">推理框架：TensorRT、ONNX Runtime、NCNN/MNN、海思 NNIE/IVE</div><div class="item-guide"><p><span class="tag">目的</span>至少精通一条链，另一条能读懂官方 sample。</p><p><span class="tag">步骤</span>同一 ONNX 多后端跑；对比动态 shape；排查不支持的算子。</p><p><span class="tag">验收</span>能写转换脚本与推理封装接口给 ROS2 节点调用。</p></div></div></div>
+          <div class="item" data-id="p2-m3-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">嵌入式 Linux / RTOS 部署与内存、算子融合</div><div class="item-guide"><p><span class="tag">目的</span>把「模型文件」变成「进程里稳定跑数小时」的服务。</p><p><span class="tag">步骤</span>zero-copy 相机路径（概念）；线程模型；OOM 与碎片排查简介。</p><p><span class="tag">验收</span>长稳测试记录：12h/24h 或连续任务次数与内存曲线。</p></div></div></div>
+          <div class="item" data-id="p2-m3-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">精度对齐、延迟与稳定性测试规范</div><div class="item-guide"><p><span class="tag">目的</span>交付可审计结果，方便团队复现。</p><p><span class="tag">步骤</span>固定随机种子与校准集；统计 mean/P99 延迟；错误样例归档。</p><p><span class="tag">验收</span>测试报告模板：环境、版本、命令、原始日志路径。</p></div></div></div>
+          <div class="item" data-id="p2-m3-6" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：全链路 &lt;100ms、精度损失 &lt;2%（目标）</div><div class="item-guide"><p><span class="tag">目的</span>对齐职业规划文档中的量化目标，形成可写进简历的一条。</p><p><span class="tag">步骤</span>分解：采集/预处理/推理/后处理各占多少 ms；针对性优化最慢段。</p><p><span class="tag">验收</span>用图表展示优化前后；说明 100ms 是否含相机曝光或仅软件栈。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>芯片协同与端侧安全（约 21 天）</h3>
+          <p class="sub">发挥海思 + TrustZone/TEE 背景，做差异化叙事。</p>
+          <div class="item" data-id="p2-m4-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">边缘 / 机器人芯片架构与算力特性</div><div class="item-guide"><p><span class="tag">目的</span>能说清 NPU 擅长什么、CPU 负责什么、内存带宽如何卡脖子。</p><p><span class="tag">步骤</span>读 1–2 份芯片白皮书；对照算子是否在硬件列表内。</p><p><span class="tag">验收</span>画数据流图：DDR、NPU、VPU、ISP 与你的模型如何衔接。</p></div></div></div>
+          <div class="item" data-id="p2-m4-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">算法-硬件协同与算子级优化</div><div class="item-guide"><p><span class="tag">目的</span>当模型结构可改时，知道为芯片改哪里最划算。</p><p><span class="tag">步骤</span>替换不友好算子；通道对齐；融合 BN；深度可分离卷积权衡。</p><p><span class="tag">验收</span>案例：某一改动带来明确延迟下降 + 精度变化记录。</p></div></div></div>
+          <div class="item" data-id="p2-m4-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">BSP / 驱动与硬件加速接口</div><div class="item-guide"><p><span class="tag">目的</span>把过往嵌入式经验显式接到 AI 部署上。</p><p><span class="tag">步骤</span>梳理内核版本、驱动节点、DMA buffer；与厂商 sample 对照。</p><p><span class="tag">验收</span>能描述一次「驱动/权限/设备树」类问题的排查路径。</p></div></div></div>
+          <div class="item" data-id="p2-m4-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">传感器 → 推理 → 执行器全链路延迟优化</div><div class="item-guide"><p><span class="tag">目的</span>具身系统看的是闭环，不是单模型 bench。</p><p><span class="tag">步骤</span>打时间戳贯穿 pipeline；批处理 vs 单帧；同步触发与曝光。</p><p><span class="tag">验收</span>甘特图式分解；指出最大 jitter 来源与改进项。</p></div></div></div>
+          <div class="item" data-id="p2-m4-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">模型与指令安全：加密、安全启动、TEE、防篡改</div><div class="item-guide"><p><span class="tag">目的</span>占领「具身安全」空白叙事：远程控车/工控与机器人同理。</p><p><span class="tag">步骤</span>威胁模型：模型窃取、恶意指令、中间人；对照 GP TEE 能力。</p><p><span class="tag">验收</span>能讲清 trust chain 与密钥存放原则，不泄露具体违规细节亦可。</p></div></div></div>
+          <div class="item" data-id="p2-m4-6" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：海思侧性能提升 + TEE 加密推理或安全信道 Demo</div><div class="item-guide"><p><span class="tag">目的</span>产出可演示的「硬+软+安全」故事，适合解决方案向岗位。</p><p><span class="tag">步骤</span>选一项主指标（延迟/吞吐/功耗）；TEE 侧完成密钥封装或 TLS 终端。</p><p><span class="tag">验收</span>录屏 + 简短架构图；说明边界（仿真/样机）与后续量产缺口。</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 阶段 3 -->
+    <section class="phase collapsed" data-phase="3">
+      <div class="phase-head" role="button" tabindex="0" aria-expanded="false">
+        <div class="phase-title-row">
+          <span class="phase-num">3</span>
+          <div>
+            <h2>阶段 3 · 大模型协同（约 8 周）</h2>
+            <div class="phase-meta">认知选型 → API 与任务规划 → VLA 微调（大脑层，够用即可）</div>
+          </div>
+        </div>
+        <span class="phase-toggle"></span>
+      </div>
+      <div class="phase-body">
+        <div class="module">
+          <h3>大模型与具身适配认知（约 14 天）</h3>
+          <p class="sub">主赛道仍是端侧小模型；本阶段目标是「能选型、能对接、不被概念带着跑」。</p>
+          <div class="item" data-id="p3-m1-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">LLM / MLLM 原理入门（不卷预训练）</div><div class="item-guide"><p><span class="tag">目的</span>理解 token、上下文窗口、多模态融合在工程上的代价。</p><p><span class="tag">步骤</span>跟一门短课或图解文章；本地跑 7B 级量化推理感受显存与速度。</p><p><span class="tag">验收</span>能说明：为何端侧一般不跑全量大模型，而用语义层 offload。</p></div></div></div>
+          <div class="item" data-id="p3-m1-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">VLA、世界模型与具身规划模型类型</div><div class="item-guide"><p><span class="tag">目的</span>看到论文/开源名能归类：输出是语言、动作 token 还是轨迹。</p><p><span class="tag">步骤</span>各读 1 篇摘要+方法图；记录输入输出模态与训练数据形态。</p><p><span class="tag">验收</span>用表格对比 2–3 条路线的数据门槛与部署难度。</p></div></div></div>
+          <div class="item" data-id="p3-m1-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">开源模型：Llama3-VL、Qwen-VL、ViLA、OctoVLA 等边界</div><div class="item-guide"><p><span class="tag">目的</span>为后续「选型报告」积累一手实验而非人云亦云。</p><p><span class="tag">步骤</span>各跑通最小 demo；测同样 prompt 的延迟与幻觉类型（物体计数、空间关系）。</p><p><span class="tag">验收</span>记录 license、硬件需求、是否支持工具调用/视觉输入格式。</p></div></div></div>
+          <div class="item" data-id="p3-m1-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">大模型 vs 小模型：分工、接口与失败模式</div><div class="item-guide"><p><span class="tag">目的</span>设计系统时知道「谁负责语义、谁负责毫秒级闭环」。</p><p><span class="tag">步骤</span>画双环架构：慢环（规划/纠错）与快环（伺服/避障）；列 fallback。</p><p><span class="tag">验收</span>能举例：大模型误判物体时，小模型或规则如何兜底。</p></div></div></div>
+          <div class="item" data-id="p3-m1-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">产出：《具身场景大模型选型报告》</div><div class="item-guide"><p><span class="tag">目的</span>可附在作品集或面试前发给面试官，展示宏观判断能力。</p><p><span class="tag">步骤</span>模板：场景假设 → 时延预算 → 候选模型 → 实验结果 → 推荐组合 → 风险。</p><p><span class="tag">验收</span>含可复现实验命令与版本；结论有明确适用边界。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>API 与任务规划（约 21 天）</h3>
+          <p class="sub">把「会说话」变成「能驱动 ROS2 图执行」—— 工程量在这里。</p>
+          <div class="item" data-id="p3-m2-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">开源本地部署与商用 API 调用</div><div class="item-guide"><p><span class="tag">目的</span>掌握成本、隐私、延迟权衡：何时上云何时本地。</p><p><span class="tag">步骤</span>封装统一 LLMClient 接口；实现超时、重试、流式输出可选。</p><p><span class="tag">验收</span>切换后端只改配置；日志不泄露密钥与隐私图像路径。</p></div></div></div>
+          <div class="item" data-id="p3-m2-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">Prompt、CoT 与 Function Call / 工具调用</div><div class="item-guide"><p><span class="tag">目的</span>让模型输出结构化「子任务列表」而不是散文。</p><p><span class="tag">步骤</span>设计 JSON schema；少样本示例；失败时自我纠错一轮。</p><p><span class="tag">验收</span>对 10 条指令，解析成功率可统计；非法 JSON 有重试策略。</p></div></div></div>
+          <div class="item" data-id="p3-m2-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">对接 ROS2：感知 / 规划 / 控制功能包</div><div class="item-guide"><p><span class="tag">目的</span>每个工具=一个或一组 ROS service/action，形成可测试接口。</p><p><span class="tag">步骤</span>定义 move_to、pick、place、look 等原子能力；写 mock 节点单测。</p><p><span class="tag">验收</span>无大模型时也能手动调用通过；集成后再测端到端。</p></div></div></div>
+          <div class="item" data-id="p3-m2-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">长任务拆解、调度、状态机与异常处理</div><div class="item-guide"><p><span class="tag">目的</span>机器人任务常会中途失败：抓空、遮挡、超时。</p><p><span class="tag">步骤</span>实现 FSM 或行为树轻量版；每步超时与重试上限；人工介入接口。</p><p><span class="tag">验收</span>注入故障能走恢复分支；日志能复盘卡在哪一子任务。</p></div></div></div>
+          <div class="item" data-id="p3-m2-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：自然语言 → 拆解 → 执行（桌面到冰箱类长指令）</div><div class="item-guide"><p><span class="tag">目的</span>演示「大脑+小脑」故事线，适合演讲与简历项目名。</p><p><span class="tag">步骤</span>简化场景物体数量；用仿真或固定点位降低变量；录完整 demo。</p><p><span class="tag">验收</span>观众能不看代码理解系统分工；你能回答瓶颈在 LLM 还是控制。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>VLA 轻量化微调（约 21 天）</h3>
+          <p class="sub">只做场景适配，不从零预训练；与 PEFT、显存、数据合规打交道。</p>
+          <div class="item" data-id="p3-m3-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">多模态对齐与 VLA 架构概览</div><div class="item-guide"><p><span class="tag">目的</span>读开源 VLA 配置能知道 vision encoder、projector、LLM 各来自哪。</p><p><span class="tag">步骤</span>跟官方 README 走通推理；打印中间张量形状（若文档提供钩子）。</p><p><span class="tag">验收</span>能指出动作头如何接到控制（离散 token vs 连续向量）。</p></div></div></div>
+          <div class="item" data-id="p3-m3-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">LoRA / QLoRA 与垂直场景数据构建</div><div class="item-guide"><p><span class="tag">目的</span>用小数据撬动场景准确率，理解过拟合与灾难性遗忘风险。</p><p><span class="tag">步骤</span>整理 (图像, 指令, 动作或子任务标签) 对；划分 eval；记录数据偏置。</p><p><span class="tag">验收</span>训练曲线健康；held-out 指令集上定量提升。</p></div></div></div>
+          <div class="item" data-id="p3-m3-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">微调模型部署与端侧小模型协同</div><div class="item-guide"><p><span class="tag">目的</span>大模型可在边缘 GPU 或云端；小模型仍在 RT 设备—— 明确时延预算。</p><p><span class="tag">步骤</span>蒸馏或裁剪（了解即可）；API 限流；会话状态缓存。</p><p><span class="tag">验收</span>架构图标注各进程部署位置与网络拓扑。</p></div></div></div>
+          <div class="item" data-id="p3-m3-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：OctoVLA / ViLA 机械臂场景 LoRA + 与感知控制联调</div><div class="item-guide"><p><span class="tag">目的</span>形成第二个「高辨识度」项目：不是只会调 YOLO。</p><p><span class="tag">步骤</span>选开源权重与示例数据起步；逐步换自己的仿真截图或小样本真机图。</p><p><span class="tag">验收</span>before/after 定量对比 + 失败案例分析；代码与模型版本可复现。</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 阶段 4 -->
+    <section class="phase collapsed" data-phase="4">
+      <div class="phase-head" role="button" tabindex="0" aria-expanded="false">
+        <div class="phase-title-row">
+          <span class="phase-num">4</span>
+          <div>
+            <h2>阶段 4 · 全链路实战（约 12 周）</h2>
+            <div class="phase-meta">仿真 → 真机 → 垂直解决方案（作品集与求职主战场）</div>
+          </div>
+        </div>
+        <span class="phase-toggle"></span>
+      </div>
+      <div class="phase-body">
+        <div class="module">
+          <h3>仿真全链路（约 28 天）</h3>
+          <p class="sub">Isaac Sim 生态与 ROS2 结合紧；先求系统跑通，再追求画质与物理真实。</p>
+          <div class="item" data-id="p4-m1-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">Isaac Sim 与 Mujoco：选型与熟练度</div><div class="item-guide"><p><span class="tag">目的</span>至少精通其一：能改场景、改刚体/摩擦、导出到训练或 ROS。</p><p><span class="tag">步骤</span>跟官方教程搭机械臂；记录显卡与驱动版本；Mujoco 可补轻量接触任务。</p><p><span class="tag">验收</span>能独立新建场景并在 README 写明复现环境与机器配置。</p></div></div></div>
+          <div class="item" data-id="p4-m1-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">机器人模型、场景与传感器仿真（相机 / IMU / 力）</div><div class="item-guide"><p><span class="tag">目的</span>传感器噪声与同步问题在仿真里就要预埋，否则真机爆炸。</p><p><span class="tag">步骤</span>加噪声模型、降帧、延迟；标定流程与真机一致。</p><p><span class="tag">验收</span>能对比「理想传感器」与「带噪声」对控制的影响曲线。</p></div></div></div>
+          <div class="item" data-id="p4-m1-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">与 ROS2 桥接与 Sim2Real 基础策略</div><div class="item-guide"><p><span class="tag">目的</span>仿真里用的 topic 名与消息类型尽量与真机一致，降低迁移成本。</p><p><span class="tag">步骤</span>用 rosbridge/Isaac ROS 等官方路径；域随机化入门（光照、纹理、摩擦）。</p><p><span class="tag">验收</span>同一代码启动仿真与真机切换只需改 launch 参数（理想目标）。</p></div></div></div>
+          <div class="item" data-id="p4-m1-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">全系统联调：大模型规划 → 感知 → MoveIt → 控制</div><div class="item-guide"><p><span class="tag">目的</span>练习定位跨模块 bug：这是解决方案岗日常。</p><p><span class="tag">步骤</span>从单节点测试到集成；加统一日志 trace id；压测话题频率。</p><p><span class="tag">验收</span>有一张系统架构图 + 关键 topic 列表 + 延迟预算表。</p></div></div></div>
+          <div class="item" data-id="p4-m1-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">实操：复合机器人 NL → 抓取 → 搬运 → 放置（含避障与异常）</div><div class="item-guide"><p><span class="tag">目的</span>形成可讲故事的 flagship demo。</p><p><span class="tag">步骤</span>分里程碑：单臂抓取 → 加移动底盘 → 加动态障碍或简单 NL 指令。</p><p><span class="tag">验收</span>每次里程碑有录屏；失败样例入「问题库」。</p></div></div></div>
+          <div class="item" data-id="p4-m1-6" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">阶段验收：连续 ≥10 次、成功率 &gt;90%、文档与演示视频</div><div class="item-guide"><p><span class="tag">目的</span>用可重复指标代替「感觉挺稳」。</p><p><span class="tag">步骤</span>固定随机种子与初始布局；统计成功/失败类型；剪辑 1–3 分钟演示片。</p><p><span class="tag">验收</span>文档含：硬件/软件版本、启动命令、已知限制与 next step。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>真机落地（约 28 天）</h3>
+          <p class="sub">越疆 / 大象等入门臂 + Jetson 或海思模组是常见组合；先安全后炫技。</p>
+          <div class="item" data-id="p4-m2-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">硬件选型：臂、底盘、边缘算力、传感器与安全附件</div><div class="item-guide"><p><span class="tag">目的</span>理解 BOM 与扩展性：USB 相机带宽、供电、急停、碰撞检测。</p><p><span class="tag">步骤</span>列清单与预算；评估 SDK 与 ROS 驱动成熟度。</p><p><span class="tag">验收</span>一页 BOM + 选型理由 + 可替换备选。</p></div></div></div>
+          <div class="item" data-id="p4-m2-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">ROS2 驱动、通信、手眼与关节标定</div><div class="item-guide"><p><span class="tag">目的</span>真机 80% 问题来自标定与坐标系，而非算法。</p><p><span class="tag">步骤</span>按厂商流程标定相机与工具中心点；验证重复精度。</p><p><span class="tag">验收</span>标定报告：重投影误差、抓取点误差统计、原始标定数据存档。</p></div></div></div>
+          <div class="item" data-id="p4-m2-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">仿真迁移与 Sim2Real 调参策略</div><div class="item-guide"><p><span class="tag">目的</span>建立「先对齐低层再对齐策略」的调试顺序。</p><p><span class="tag">步骤</span>对比仿真/真机摩擦与延迟；调整增益与轨迹平滑；必要时域随机化重训。</p><p><span class="tag">验收</span>记录每次改动对成功率的影响，避免同时改多变量。</p></div></div></div>
+          <div class="item" data-id="p4-m2-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">真机问题排查：感知误差、控制抖动、延迟与通信丢包</div><div class="item-guide"><p><span class="tag">目的</span>形成 checklist 式工程习惯。</p><p><span class="tag">步骤</span>wireshark/ros2 topic hz/CPU 占用分层查；机械共振与 PID 再查。</p><p><span class="tag">验收</span>维护一份「故障-原因-对策」笔记，后续可迁移到团队 wiki。</p></div></div></div>
+          <div class="item" data-id="p4-m2-5" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">阶段验收：2 小时稳定、成功率 &gt;85%、作品集（文档/代码/视频）</div><div class="item-guide"><p><span class="tag">目的</span>满足求职作品集可信度：长稳 + 可复现。</p><p><span class="tag">步骤</span>自动循环任务脚本；异常自动停；日志轮转。</p><p><span class="tag">验收</span>GitHub/Gitee 公开或脱敏仓库；视频旁白讲清分工与指标。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>垂直场景方案（约 28 天）</h3>
+          <p class="sub">向解决方案/产品过渡：技术正确 ≠ 商业可落地。</p>
+          <div class="item" data-id="p4-m3-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">工业 / 仓储 / 家庭等场景与痛点拆解</div><div class="item-guide"><p><span class="tag">目的</span>学会用客户语言描述价值：节拍、良率、省人、安全合规。</p><p><span class="tag">步骤</span>各选 1 个标杆案例阅读；访谈或假设用户旅程（persona）。</p><p><span class="tag">验收</span>输出一页「场景-痛点-现用方案-机器人机会」。</p></div></div></div>
+          <div class="item" data-id="p4-m3-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">需求调研、方案架构、硬件选型、成本与风险</div><div class="item-guide"><p><span class="tag">目的</span>把前面技术模块组装成可投标/可汇报的架构图与 WBS。</p><p><span class="tag">步骤</span>写 RFP 式需求表；算 TCO 粗算；列技术风险与缓解。</p><p><span class="tag">验收</span>架构图分层清晰：感知/规划/控制/安全/运维。</p></div></div></div>
+          <div class="item" data-id="p4-m3-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">量产可行性、良率、测试与合规</div><div class="item-guide"><p><span class="tag">目的</span>调用你芯片量产背景：DFM、测试工站、认证周期。</p><p><span class="tag">步骤</span>对照 CE/CR 等入门要求；写测试计划大纲（FATP/老化）。</p><p><span class="tag">验收</span>方案里单独一节「如何从大样机走到小批量」。</p></div></div></div>
+          <div class="item" data-id="p4-m3-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">产出：完整《垂直场景解决方案》+ 核心 Demo 验证</div><div class="item-guide"><p><span class="tag">目的</span>面试时可投递 PDF：证明你能从 0 到 1 设计而不只是写节点。</p><p><span class="tag">步骤</span>建议章节：概述/痛点/架构/软硬件清单/实施路线/里程碑/报价量级/风险。</p><p><span class="tag">验收</span>Demo 只验证方案中最冒险的一两项技术假设即可。</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 阶段 5 -->
+    <section class="phase collapsed" data-phase="5">
+      <div class="phase-head" role="button" tabindex="0" aria-expanded="false">
+        <div class="phase-title-row">
+          <span class="phase-num">5</span>
+          <div>
+            <h2>阶段 5 · 长期跃升（持续）</h2>
+            <div class="phase-meta">技术管理 / 解决方案与产品 / 安全与量产壁垒</div>
+          </div>
+        </div>
+        <span class="phase-toggle"></span>
+      </div>
+      <div class="phase-body">
+        <div class="module">
+          <h3>技术管理路线</h3>
+          <p class="sub">目标角色：整机算法负责人 / 研发总监——技术广度与交付纪律并重。</p>
+          <div class="item" data-id="p5-a-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">整机系统架构与软硬协同设计</div><div class="item-guide"><p><span class="tag">目的</span>能在评审会上拆模块、定接口、压资源预算。</p><p><span class="tag">步骤</span>复盘 1–2 个开源机器人全栈仓库；画自己的 reference 架构。</p><p><span class="tag">验收</span>能主持一次「架构评审」式自我问答：单点故障、扩展点、技术债。</p></div></div></div>
+          <div class="item" data-id="p5-a-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">大型项目与团队、研发流程（敏捷/里程碑）</div><div class="item-guide"><p><span class="tag">目的</span>从个人贡献者切换到「排期、依赖、风险」思维。</p><p><span class="tag">步骤</span>学基础项目管理：WBS、关键路径、缓冲；代码评审与 CI 规范。</p><p><span class="tag">验收</span>能写一份 8 周研发计划，含依赖与风险登记册。</p></div></div></div>
+          <div class="item" data-id="p5-a-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">技术选型、路线规划与风险管控</div><div class="item-guide"><p><span class="tag">目的</span>在不确定技术（世界模型、VLA）面前做可回滚决策。</p><p><span class="tag">步骤</span>建立 ADR（架构决策记录）习惯；原型验证门槛定义。</p><p><span class="tag">验收</span>样例：两条技术路线对比 + 选型结论 + 何时重评。</p></div></div></div>
+          <div class="item" data-id="p5-a-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">量产全周期：需求 → EVT/DVT/PVT → 售后</div><div class="item-guide"><p><span class="tag">目的</span>把华为量产经验翻译到机器人产品线叙事。</p><p><span class="tag">步骤</span>对齐行业常用阶段 gate；列测试覆盖与变更管理。</p><p><span class="tag">验收</span>能讲一个你参与过的真实案例（脱敏）映射到机器人量产。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>解决方案 / 产品路线</h3>
+          <p class="sub">目标角色：垂直场景解决方案负责人 / 技术产品经理。</p>
+          <div class="item" data-id="p5-b-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">市场与竞品分析、用户调研方法</div><div class="item-guide"><p><span class="tag">目的</span>说话有依据：不是「我觉得」而是「客户原话+数据」。</p><p><span class="tag">步骤</span>读 Gartner/行业年报摘要；做 3 次模拟客户访谈提纲。</p><p><span class="tag">验收</span>输出竞品对比表：功能、价格带、落地案例、生态弱点。</p></div></div></div>
+          <div class="item" data-id="p5-b-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">产品定义、路线图与商业化路径</div><div class="item-guide"><p><span class="tag">目的</span>把技术里程碑映射到付费点与版本节奏。</p><p><span class="tag">步骤</span>写 PRD 骨架：用户故事、验收标准、非功能需求（延迟/安全）。</p><p><span class="tag">验收</span>一张 roadmap：MVP → V1 → V2 各解决什么商业问题。</p></div></div></div>
+          <div class="item" data-id="p5-b-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">客户对接、招投标支持、交付与回款协作</div><div class="item-guide"><p><span class="tag">目的</span>理解售前-交付边界：技术承诺如何写进合同附件。</p><p><span class="tag">步骤</span>学习 SLA/SLO 表述；试点项目范围控制（scope creep）。</p><p><span class="tag">验收</span>起草一页「技术方案摘要」给销售口头转述用。</p></div></div></div>
+          <div class="item" data-id="p5-b-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">垂直行业深度：工业、物流、家庭服务等</div><div class="item-guide"><p><span class="tag">目的</span>选一个主行业做「比通用机器人工程师更懂现场」。</p><p><span class="tag">步骤</span>跟 2 个行业 KOL/公众号一季度；到现场或视频产线观摩。</p><p><span class="tag">验收</span>能列出该行业 5 条隐性约束（节拍、工装、安全标准）。</p></div></div></div>
+        </div>
+        <div class="module">
+          <h3>独家壁垒：安全与量产</h3>
+          <p class="sub">与 TrustZone/TEE + 芯片背景叠加，形成难复制的个人标签。</p>
+          <div class="item" data-id="p5-c-1" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">端侧 / 模型 / 数据 / 控制全生命周期安全</div><div class="item-guide"><p><span class="tag">目的</span>能设计威胁模型与分层防护，而不是只堆加密算法名。</p><p><span class="tag">步骤</span>STRIDE 或类似轻量方法；OTA、密钥轮换、日志审计。</p><p><span class="tag">验收</span>一页安全白皮书大纲 + 与你 Demo 系统的对应关系。</p></div></div></div>
+          <div class="item" data-id="p5-c-2" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">量产：硬件选型、良率、测试工站与合规认证</div><div class="item-guide"><p><span class="tag">目的</span>把「能跑」变成「能造一万台」。</p><p><span class="tag">步骤</span>对齐关键器件 second source；环境应力与寿命试验概念。</p><p><span class="tag">验收</span>检查表式 test plan：来料-板级-整机-现场。</p></div></div></div>
+          <div class="item" data-id="p5-c-3" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">算法-芯片协同与机器人专用 SoC 适配</div><div class="item-guide"><p><span class="tag">目的</span>跟进 RDK、Jetson、国产 NPU 路线，能评估迁移成本。</p><p><span class="tag">步骤</span>每季度读 1 份芯片发布说明；在 side project 上试移植关键算子。</p><p><span class="tag">验收</span>维护个人「平台对比」笔记，含算力/W/工具链成熟度。</p></div></div></div>
+          <div class="item" data-id="p5-c-4" tabindex="0" role="checkbox" aria-checked="false"><span class="dot"></span><div class="item-main"><div class="item-title">前沿跟进：世界模型、端侧大模型、人形核心技术</div><div class="item-guide"><p><span class="tag">目的</span>保持技术嗅觉，避免战略上被突变打个措手不及。</p><p><span class="tag">步骤</span>订阅 arXiv/rss/精选 newsletter；每月写 300 字小结。</p><p><span class="tag">验收</span>能向非专家讲清「为什么现在还不能全靠世界模型上产线」。</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      存储键：<code>embodied-ai-knowledge-map-v1</code>（与旧版相同，已打卡进度保留）· 点击整张知识卡片切换掌握状态；阶段标题仅负责展开/收起。
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "embodied-ai-knowledge-map-v1";
+      var items = Array.prototype.slice.call(document.querySelectorAll(".item[data-id]"));
+      var bar = document.getElementById("bar");
+      var barFill = document.getElementById("barFill");
+      var stat = document.getElementById("stat");
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      var state = loadState();
+
+      function applyItem(el) {
+        var id = el.getAttribute("data-id");
+        var done = !!state[id];
+        el.classList.toggle("done", done);
+        el.setAttribute("aria-checked", done ? "true" : "false");
+      }
+
+      function toggle(el) {
+        var id = el.getAttribute("data-id");
+        if (!id) return;
+        state[id] = !state[id];
+        if (!state[id]) delete state[id];
+        saveState(state);
+        applyItem(el);
+        updateProgress();
+      }
+
+      function updateProgress() {
+        var total = items.length;
+        var done = 0;
+        items.forEach(function (el) {
+          if (state[el.getAttribute("data-id")]) done++;
+        });
+        var pct = total ? Math.round((done / total) * 100) : 0;
+        barFill.style.width = pct + "%";
+        bar.setAttribute("aria-valuenow", String(pct));
+        stat.innerHTML = "已完成 <strong>" + done + "</strong> / <strong>" + total + "</strong>";
+      }
+
+      items.forEach(function (el) {
+        applyItem(el);
+        el.addEventListener("click", function (e) {
+          e.preventDefault();
+          toggle(el);
+        });
+        el.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle(el);
+          }
+        });
+      });
+
+      document.getElementById("btnReset").addEventListener("click", function () {
+        if (!confirm("确定清空所有打卡记录？（可先用导出备份）")) return;
+        state = {};
+        saveState(state);
+        items.forEach(applyItem);
+        updateProgress();
+      });
+
+      document.getElementById("btnExport").addEventListener("click", function () {
+        var blob = new Blob([JSON.stringify({ version: 1, savedAt: new Date().toISOString(), done: state }, null, 2)], {
+          type: "application/json",
+        });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "具身智能知识地图-进度-" + new Date().toISOString().slice(0, 10) + ".json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      document.getElementById("btnImport").addEventListener("click", function () {
+        document.getElementById("importFile").click();
+      });
+
+      document.getElementById("importFile").addEventListener("change", function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(reader.result);
+            var incoming = data.done && typeof data.done === "object" ? data.done : data;
+            if (typeof incoming !== "object" || incoming === null) throw new Error("invalid");
+            state = {};
+            Object.keys(incoming).forEach(function (k) {
+              if (incoming[k]) state[k] = true;
+            });
+            saveState(state);
+            items.forEach(applyItem);
+            updateProgress();
+            alert("导入成功");
+          } catch (err) {
+            alert("导入失败：请确认是此前导出的 JSON 文件");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file, "utf-8");
+      });
+
+      function setPhaseExpanded(phase, expanded) {
+        var head = phase.querySelector(".phase-head");
+        if (expanded) {
+          phase.classList.remove("collapsed");
+          if (head) head.setAttribute("aria-expanded", "true");
+        } else {
+          phase.classList.add("collapsed");
+          if (head) head.setAttribute("aria-expanded", "false");
+        }
+      }
+
+      document.querySelectorAll(".phase").forEach(function (phase) {
+        var head = phase.querySelector(".phase-head");
+        if (!head) return;
+        head.addEventListener("click", function () {
+          setPhaseExpanded(phase, phase.classList.contains("collapsed"));
+        });
+        head.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setPhaseExpanded(phase, phase.classList.contains("collapsed"));
+          }
+        });
+      });
+
+      document.getElementById("btnExpandAll").addEventListener("click", function () {
+        document.querySelectorAll(".phase").forEach(function (phase) {
+          setPhaseExpanded(phase, true);
+        });
+      });
+      document.getElementById("btnCollapseAll").addEventListener("click", function () {
+        document.querySelectorAll(".phase").forEach(function (phase) {
+          setPhaseExpanded(phase, false);
+        });
+      });
+
+      updateProgress();
+    })();
+  </script>
+</body>
+</html>
